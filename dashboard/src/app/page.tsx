@@ -1,69 +1,113 @@
-import Image from "next/image";
+import Link from "next/link";
+import { connection } from "next/server";
+import { AlertsTable } from "@/components/alerts-table";
+import { ApiUnavailable } from "@/components/api-unavailable";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { alertStatuses, countAlertsByStatus, isAlertStatus, listAlerts, type AlertStatus } from "@/lib/alerts";
+import { statusLabels } from "@/lib/alert-display";
 
-export default function Home() {
+const pageSize = 15;
+
+const statusTileAccents: Record<AlertStatus, string> = {
+  NEW: "text-sky-300",
+  IN_REVIEW: "text-amber-300",
+  CONFIRMED_FRAUD: "text-rose-300",
+  FALSE_POSITIVE: "text-zinc-300",
+};
+
+function alertsHref(status: AlertStatus | undefined, page: number): string {
+  const query = new URLSearchParams();
+  if (status) {
+    query.set("status", status);
+  }
+  if (page > 0) {
+    query.set("page", String(page));
+  }
+  const queryString = query.toString();
+  return queryString ? `/?${queryString}` : "/";
+}
+
+export default async function AlertsPage({ searchParams }: PageProps<"/">) {
+  await connection();
+  const { status: statusParameter, page: pageParameter } = await searchParams;
+  const selectedStatus = isAlertStatus(statusParameter) ? statusParameter : undefined;
+  const requestedPage = Number(pageParameter);
+  const currentPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 0;
+
+  let alertPage;
+  let statusCounts;
+  try {
+    [alertPage, statusCounts] = await Promise.all([
+      listAlerts({ status: selectedStatus, page: currentPage, size: pageSize }),
+      countAlertsByStatus(),
+    ]);
+  } catch (error) {
+    return <ApiUnavailable error={error} />;
+  }
+  const totalAlerts = alertStatuses.reduce((sum, status) => sum + statusCounts[status], 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Fraud alerts</h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            Alerts arrive from Kafka, are stored once per event ID, and move through review here.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <AutoRefresh />
+      </div>
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Link
+          href={alertsHref(undefined, 0)}
+          className={`rounded-lg border p-4 transition hover:border-zinc-600 ${selectedStatus ? "border-zinc-800" : "border-zinc-500 bg-zinc-900"}`}
+        >
+          <p className="text-xs uppercase tracking-wide text-zinc-500">All alerts</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums">{totalAlerts}</p>
+        </Link>
+        {alertStatuses.map((status) => (
+          <Link
+            key={status}
+            href={alertsHref(status, 0)}
+            className={`rounded-lg border p-4 transition hover:border-zinc-600 ${selectedStatus === status ? "border-zinc-500 bg-zinc-900" : "border-zinc-800"}`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <p className="text-xs uppercase tracking-wide text-zinc-500">{statusLabels[status]}</p>
+            <p className={`mt-2 text-3xl font-semibold tabular-nums ${statusTileAccents[status]}`}>
+              {statusCounts[status]}
+            </p>
+          </Link>
+        ))}
+      </section>
+
+      <section className="rounded-lg border border-zinc-800">
+        <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3 text-sm">
+          <span className="text-zinc-300">
+            {selectedStatus ? statusLabels[selectedStatus] : "All alerts"}, newest first
+          </span>
+          <span className="tabular-nums text-zinc-500">{alertPage.totalElements} total</span>
         </div>
-      </main>
+        <AlertsTable alerts={alertPage.content} />
+        {alertPage.totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-zinc-800 px-4 py-3 text-sm text-zinc-400">
+            <span className="tabular-nums">
+              Page {currentPage + 1} of {alertPage.totalPages}
+            </span>
+            <div className="flex gap-2">
+              {currentPage > 0 && (
+                <Link href={alertsHref(selectedStatus, currentPage - 1)} className="rounded-md border border-zinc-700 px-3 py-1 hover:border-zinc-500">
+                  Previous
+                </Link>
+              )}
+              {currentPage + 1 < alertPage.totalPages && (
+                <Link href={alertsHref(selectedStatus, currentPage + 1)} className="rounded-md border border-zinc-700 px-3 py-1 hover:border-zinc-500">
+                  Next
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
