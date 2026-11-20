@@ -16,9 +16,10 @@ tests, versioned database migrations, protected branches, and a proper review
 workflow.
 
 > Status: active development. The local Kafka and PostgreSQL setup, the transaction
-> generator's building blocks, and the API service (alert ingestion from Kafka,
-> storage, review workflow, REST API and metrics) work today. The Flink processor and
-> the dashboard come later.
+> generator's building blocks, the API service (alert ingestion from Kafka,
+> storage, review workflow, REST API and metrics), and a first version of the
+> dashboard (alert list and review) work today. The Flink processor, the streaming
+> generator and the attack simulation controls come later.
 
 ## Architecture
 
@@ -139,6 +140,14 @@ today.
 * Continuous integration with GitHub Actions: each pull request builds and tests
   only the Gradle modules it changed, lints and builds the dashboard, and reports
   one aggregate check that branch protection requires.
+* Next.js dashboard (first version): an alert list with counts per status, status
+  filters, paging, risk score bars, the rule and card of each alert, and the delay
+  between the detector raising an alert and the API storing it. It refreshes every
+  5 seconds. An alert page shows the details and the audit trail, and moves the
+  alert through review. Each change is sent with the alert's version in `If-Match`,
+  so a change made by another analyst in the meantime is refused with a clear
+  message instead of being overwritten. The browser never calls the API directly:
+  pages and the review action run on the Next.js server.
 * Repository hardening: branch rulesets, CodeQL code scanning, grouped automated
   dependency updates, secret scanning that blocks leaked credentials before they
   are pushed, and a security disclosure policy.
@@ -165,7 +174,7 @@ today.
 * Realistic per card spending behaviour and injected fraud attack patterns such as
   card testing, account takeover, and impossible travel between locations.
 * The Apache Flink detection job, publishing alerts to Kafka.
-* The Next.js dashboard, with controls to launch attack simulations.
+* Dashboard controls to launch attack simulations, and accuracy metrics.
 
 ## Tech stack
 
@@ -190,7 +199,7 @@ backend/event_generator     Kotlin transaction generator (Gradle, JDK 21)
 backend/flink_processor     Apache Flink stream processor (Gradle, JDK 21, scaffold)
 backend/api_service         Spring Boot alert service and REST API (Gradle, JDK 21)
 contracts/alerts            Alert event JSON Schema and sample messages
-dashboard                   Next.js dashboard (scaffold)
+dashboard                   Next.js analyst dashboard (alert list and review)
 infrastructure              Docker Compose for Kafka, PostgreSQL, Prometheus and Grafana
 ```
 
@@ -252,6 +261,21 @@ curl http://localhost:8080/alerts/6f1c2a8e-4b7d-4e2a-9c3f-1d5e8a7b9c01
 Open the Grafana dashboard at http://localhost:3001 (anonymous read access; sign
 in as `admin` / `admin` to edit). Prometheus is at http://localhost:9090 and
 reads the API service on port 8080 of your machine.
+
+Run the dashboard (Node.js 24). It reads the API service from `API_BASE_URL`
+(default `http://localhost:8080`), so start the API first. To fill it with data,
+publish demo alerts: the script sends 25 random events by default, or pass a count
+and a delay in seconds, for example `40 0.5` for a slow stream.
+
+```bash
+cd dashboard
+npm install
+npm run dev
+# in another terminal
+../infrastructure/scripts/publish-demo-alerts.sh 40 0.5
+```
+
+Open http://localhost:3000.
 
 Run the API service's tests. Docker must be running, because Testcontainers
 starts a throwaway PostgreSQL and Kafka for them.
