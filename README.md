@@ -188,13 +188,10 @@ cd infrastructure
 docker compose up -d
 ```
 
-Create the transactions topic:
-
-```bash
-docker compose exec kafka kafka-topics \
-  --bootstrap-server localhost:9092 \
-  --create --topic transactions --partitions 3 --replication-factor 1
-```
+This starts Kafka and PostgreSQL. Once Kafka is healthy, a one-time
+`kafka-init` container creates the `transactions` and `alerts` topics (3
+partitions, 7 day retention) and exits. Automatic topic creation is turned off,
+so a client with a typo in a topic name gets an error instead of a new topic.
 
 Run the generator and its tests. For now it publishes a small batch of sample
 transactions and exits. The continuous stream is in progress.

@@ -36,7 +36,33 @@ services:
 
     volumes:
       - kafka-data:/var/lib/kafka/data   # named volume: survives "restart", wiped by "down -v"
-  
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "kafka:29092"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.8.0
+    container_name: kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: "no"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for topic in transactions alerts; do
+          kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists \
+            --topic "$$topic" --partitions 3 --replication-factor 1
+          kafka-configs --bootstrap-server kafka:29092 --alter \
+            --entity-type topics --entity-name "$$topic" \
+            --add-config retention.ms=604800000
+        done
+        kafka-topics --bootstrap-server kafka:29092 --describe --topic transactions,alerts
+
   postgres:
     image: postgres:16               # pinned major version — "latest" can silently jump versions and break the on-disk format
     container_name: postgres         # fixes the network hostname to "postgres" (for when api_service is containerized too)
