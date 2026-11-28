@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "eventId": "6f1c2a8e-4b7d-4e2a-9c3f-1d5e8a7b9c01",
+  "transactionReference": "3b9e7f42-8c1d-4a6e-b2f5-9d0c7e1a4b38",
+  "cardId": "card-0007",
+  "riskScore": 0.92,
+  "ruleId": "HIGH_AMOUNT",
+  "eventTime": "2026-11-27T10:15:30.123Z",
+  "merchantCountry": "DE"
+}
