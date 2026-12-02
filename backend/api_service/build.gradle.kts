@@ -37,6 +37,7 @@ dependencies {
 	testImplementation(libs.testcontainers.postgresql)
 	testImplementation(libs.spring.boot.testcontainers)
 	testImplementation(libs.spring.boot.starter.data.jpa.test)
+	testImplementation(libs.json.schema.validator)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -46,8 +47,12 @@ kotlin {
 	}
 }
 
+val alertContractsDirectory = layout.projectDirectory.dir("../../contracts/alerts")
+
 tasks.withType<Test> {
 	useJUnitPlatform()
+	inputs.dir(alertContractsDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
+	systemProperty("alertContractsDirectory", alertContractsDirectory.asFile.absolutePath)
 	testLogging {
 		events("passed", "skipped", "failed")
 	}
