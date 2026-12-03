@@ -29,6 +29,10 @@ dependencies {
 
     // This dependency is used by the application.
     implementation(libs.guava)
+
+    implementation(platform(libs.jackson.bom))
+    implementation(libs.jackson.module.kotlin)
+    testImplementation(libs.json.schema.validator)
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
@@ -43,7 +47,11 @@ application {
     mainClass = "com.pipeline.processor.AppKt"
 }
 
+val alertContractsDirectory = layout.projectDirectory.dir("../../../contracts/alerts")
+
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+    inputs.dir(alertContractsDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("alertContractsDirectory", alertContractsDirectory.asFile.absolutePath)
 }
