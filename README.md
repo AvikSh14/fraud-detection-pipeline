@@ -111,10 +111,14 @@ today.
   counts committed changes, a request ID in each request's log lines and in the
   response, JSON logs in ECS (Elastic Common Schema) format under the `prod`
   profile, and graceful shutdown with a 20 second timeout.
-* 49 automated tests in the API service: repository tests against a real
+* A versioned contract for alert events in `contracts/alerts`: a JSON Schema,
+  sample messages, and the topic, key and versioning rules. Tests in both the
+  API service and the Flink processor module check their code against the same
+  schema and samples.
+* 65 automated tests in the API service: repository tests against a real
   PostgreSQL through Testcontainers, controller tests with `@WebMvcTest`, service
-  tests, and a test that keeps the Kotlin status enum and the database constraints
-  in sync.
+  tests, a test that keeps the Kotlin status enum and the database constraints
+  in sync, and contract tests for alert events.
 * Continuous integration with GitHub Actions: each pull request builds and tests
   only the Gradle modules it changed, lints and builds the dashboard, and reports
   one aggregate check that branch protection requires.
@@ -124,9 +128,6 @@ today.
 
 ### In progress
 
-* Observability for the API service: liveness and readiness probes, Prometheus
-  metrics including a business metric for status changes, request IDs in every
-  log line, and structured JSON logs.
 * Turning the generator into a real streaming service: wiring in the
   configuration and asynchronous producer above, a configurable send rate driven
   by coroutines, clean shutdown, and periodic throughput logging built on the
@@ -163,7 +164,7 @@ today.
 | Frontend | Next.js, TypeScript, React, Tailwind CSS |
 | Build and tooling | Gradle with the Kotlin DSL and version catalogs, Hoplite, kotlinx.serialization, kotlin-logging |
 | Infrastructure | Docker, Docker Compose |
-| Testing | JUnit 5, kotlin-test, Mockito, MockMvc, Testcontainers, Kafka MockProducer |
+| Testing | JUnit 5, kotlin-test, Mockito, MockMvc, Testcontainers, Kafka MockProducer, JSON Schema validation |
 | CI and repository | GitHub Actions, CodeQL, Dependabot, secret scanning with push protection |
 | Practices | Pull request workflow with protected branches, optimistic locking, versioned migrations, RFC 9457 error responses |
 
@@ -173,6 +174,7 @@ today.
 backend/event_generator     Kotlin transaction generator (Gradle, JDK 21)
 backend/flink_processor     Apache Flink stream processor (Gradle, JDK 21, scaffold)
 backend/api_service         Spring Boot alert service and REST API (Gradle, JDK 21)
+contracts/alerts            Alert event JSON Schema and sample messages
 dashboard                   Next.js dashboard (scaffold)
 infrastructure              Docker Compose for Kafka and supporting services
 ```
