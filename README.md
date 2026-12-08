@@ -112,6 +112,11 @@ today.
   counts committed changes, a request ID in each request's log lines and in the
   response, JSON logs in ECS (Elastic Common Schema) format under the `prod`
   profile, and graceful shutdown with a 20 second timeout.
+* Monitoring in Docker Compose: Prometheus collects the API service's metrics
+  every 15 seconds, and Grafana loads an "Alert pipeline" dashboard from files in
+  the repository (stored, duplicate and dead lettered events, consumer lag,
+  listener timing and failures, request rate, latency and errors per endpoint,
+  and review status changes).
 * A versioned contract for alert events in `contracts/alerts`: a JSON Schema,
   sample messages, and the topic, key and versioning rules. Tests in both the
   API service and the Flink processor module check their code against the same
@@ -146,7 +151,7 @@ today.
 
 ### Next
 
-* Prometheus and Grafana dashboards, an alert rule, and a runbook.
+* A Prometheus alert rule and a runbook.
 * A Docker image for the API service, run in Docker Compose and built in CI.
 * A transactional outbox, so confirmed fraud events are published reliably after
   the database commit.
@@ -172,6 +177,7 @@ today.
 | Frontend | Next.js, TypeScript, React, Tailwind CSS |
 | Build and tooling | Gradle with the Kotlin DSL and version catalogs, Hoplite, kotlinx.serialization, kotlin-logging |
 | Infrastructure | Docker, Docker Compose |
+| Observability | Micrometer, Prometheus, Grafana |
 | Testing | JUnit 5, kotlin-test, Mockito, MockMvc, Testcontainers (PostgreSQL and Kafka), Awaitility, Kafka MockProducer, JSON Schema validation |
 | CI and repository | GitHub Actions, CodeQL, Dependabot, secret scanning with push protection |
 | Practices | Pull request workflow with protected branches, optimistic locking, versioned migrations, RFC 9457 error responses |
@@ -184,7 +190,7 @@ backend/flink_processor     Apache Flink stream processor (Gradle, JDK 21, scaff
 backend/api_service         Spring Boot alert service and REST API (Gradle, JDK 21)
 contracts/alerts            Alert event JSON Schema and sample messages
 dashboard                   Next.js dashboard (scaffold)
-infrastructure              Docker Compose for Kafka and supporting services
+infrastructure              Docker Compose for Kafka, PostgreSQL, Prometheus and Grafana
 ```
 
 ## Running locally
@@ -198,7 +204,7 @@ cd infrastructure
 docker compose up -d
 ```
 
-This starts Kafka and PostgreSQL. Once Kafka is healthy, a one-time
+This starts Kafka, PostgreSQL, Prometheus and Grafana. Once Kafka is healthy, a one-time
 `kafka-init` container creates the `transactions`, `alerts` and `alerts.DLT`
 topics (3 partitions, 7 day retention) and exits. Automatic topic creation is turned off,
 so a client with a typo in a topic name gets an error instead of a new topic.
@@ -241,6 +247,10 @@ echo 'card-0007|{"schemaVersion":1,"eventId":"6f1c2a8e-4b7d-4e2a-9c3f-1d5e8a7b9c
       --topic alerts --property parse.key=true --property key.separator='|'
 curl http://localhost:8080/alerts/6f1c2a8e-4b7d-4e2a-9c3f-1d5e8a7b9c01
 ```
+
+Open the Grafana dashboard at http://localhost:3001 (anonymous read access; sign
+in as `admin` / `admin` to edit). Prometheus is at http://localhost:9090 and
+reads the API service on port 8080 of your machine.
 
 Run the API service's tests. Docker must be running, because Testcontainers
 starts a throwaway PostgreSQL and Kafka for them.
