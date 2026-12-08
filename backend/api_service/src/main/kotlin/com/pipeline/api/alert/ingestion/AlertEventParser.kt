@@ -16,7 +16,8 @@ class AlertEventParser(
         if (message.isNullOrBlank()) {
             throw InvalidAlertEventException("Alert event message is empty")
         }
-        val alertEvent = jsonMapper.readValue(message, AlertEvent::class.java)
+        val alertEvent: AlertEvent = jsonMapper.readValue(message, AlertEvent::class.java)
+            ?: throw InvalidAlertEventException("Alert event message is JSON null")
         val violations = validator.validate(alertEvent)
         if (violations.isNotEmpty()) {
             val details = violations

@@ -114,9 +114,9 @@ today.
   profile, and graceful shutdown with a 20 second timeout.
 * Monitoring in Docker Compose: Prometheus collects the API service's metrics
   every 15 seconds, and Grafana loads an "Alert pipeline" dashboard from files in
-  the repository (stored, duplicate and dead lettered events, consumer lag,
-  listener timing and failures, request rate, latency and errors per endpoint,
-  and review status changes).
+  the repository (stored, duplicate and dead lettered events over the selected
+  time range, consumer lag, listener timing and failures, request rate, latency
+  and errors per endpoint, and review status changes).
 * A versioned contract for alert events in `contracts/alerts`: a JSON Schema,
   sample messages, and the topic, key and versioning rules. Tests in both the
   API service and the Flink processor module check their code against the same
@@ -129,12 +129,13 @@ today.
   Validation. Malformed or invalid messages go straight to an `alerts.DLT`
   dead letter topic; other failures are retried with exponential backoff first.
   A counter reports stored, duplicate and dead lettered events.
-* 83 automated tests in the API service: repository tests against a real
+* 84 automated tests in the API service: repository tests against a real
   PostgreSQL through Testcontainers, controller tests with `@WebMvcTest`, service
   tests, a test that keeps the Kotlin status enum and the database constraints
   in sync, contract tests for alert events, and ingestion tests against real
-  Kafka and PostgreSQL containers (a duplicate delivery creates one row, and a
-  poison message lands in the dead letter topic without blocking the next one).
+  Kafka and PostgreSQL containers (a duplicate delivery creates one row, a
+  poison message lands in the dead letter topic without blocking the next one,
+  and an invalid event is not retried).
 * Continuous integration with GitHub Actions: each pull request builds and tests
   only the Gradle modules it changed, lints and builds the dashboard, and reports
   one aggregate check that branch protection requires.
