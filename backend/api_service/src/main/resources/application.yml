@@ -18,6 +18,20 @@ spring:
         max-page-size: 100
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: api-service-alerts
+      auto-offset-reset: earliest
+    producer:
+      acks: all
+    listener:
+      ack-mode: record
+      concurrency: 3
+
+alert-ingestion:
+  topic: alerts
+  dead-letter-topic: alerts.DLT
 
 management:
   endpoints:

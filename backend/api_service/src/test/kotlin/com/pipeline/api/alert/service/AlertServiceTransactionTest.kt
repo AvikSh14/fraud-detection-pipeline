@@ -1,5 +1,6 @@
 package com.pipeline.api.alert.service
 
+import com.pipeline.api.KafkaContainerConfiguration
 import com.pipeline.api.TestcontainersConfiguration
 import com.pipeline.api.alert.domain.AlertStatus
 import com.pipeline.api.alert.newAlert
@@ -14,7 +15,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.dao.DataIntegrityViolationException
 
 @SpringBootTest
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, KafkaContainerConfiguration::class)
 // Deliberately not @Transactional: changeStatus must open and commit its own transaction,
 // otherwise the failing commit (and the rollback being tested) never happens inside the call
 class AlertServiceTransactionTest {
