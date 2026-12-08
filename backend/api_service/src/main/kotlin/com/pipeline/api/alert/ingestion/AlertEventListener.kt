@@ -15,7 +15,12 @@ class AlertEventListener(
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    @KafkaListener(id = "alert-ingestion", topics = ["\${alert-ingestion.topic}"])
+    @KafkaListener(
+        id = "alert-ingestion",
+        groupId = "\${spring.kafka.consumer.group-id}",
+        clientIdPrefix = "alert-ingestion",
+        topics = ["\${alert-ingestion.topic}"],
+    )
     fun onAlertEvent(record: ConsumerRecord<String?, String?>) {
         val alertEvent = alertEventParser.parse(record.value())
         when (alertIngestionService.ingest(alertEvent)) {

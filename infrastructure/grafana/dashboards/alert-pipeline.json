@@ -48,7 +48,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(alerts_ingested_total{application=\"api-service\",outcome=\"stored\"})",
+          "expr": "sum(increase(alerts_ingested_total{application=\"api-service\",outcome=\"stored\"}[$__range]))",
           "legendFormat": "stored"
         }
       ],
@@ -65,7 +65,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -78,10 +79,10 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Alert events written as new rows since the API started."
+      "description": "Alert events written as new rows. Counted over the selected time range."
     },
     {
       "id": 3,
@@ -104,7 +105,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(alerts_ingested_total{application=\"api-service\",outcome=\"duplicate\"})",
+          "expr": "sum(increase(alerts_ingested_total{application=\"api-service\",outcome=\"duplicate\"}[$__range]))",
           "legendFormat": "duplicate"
         }
       ],
@@ -121,7 +122,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -134,10 +136,10 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Redelivered events skipped by INSERT ... ON CONFLICT DO NOTHING."
+      "description": "Redelivered events skipped by INSERT ... ON CONFLICT DO NOTHING. Counted over the selected time range."
     },
     {
       "id": 4,
@@ -160,7 +162,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(alerts_ingested_total{application=\"api-service\",outcome=\"dead_lettered\"})",
+          "expr": "sum(increase(alerts_ingested_total{application=\"api-service\",outcome=\"dead_lettered\"}[$__range]))",
           "legendFormat": "dead lettered"
         }
       ],
@@ -181,7 +183,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -194,10 +197,10 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Events sent to alerts.DLT (malformed, invalid, or failed after retries)."
+      "description": "Events sent to alerts.DLT (malformed, invalid, or failed after retries). Counted over the selected time range."
     },
     {
       "id": 5,
@@ -220,7 +223,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(kafka_consumer_fetch_manager_records_lag_max{application=\"api-service\",client_id=~\"consumer-alert-ingestion-.*\"})",
+          "expr": "max(kafka_consumer_fetch_manager_records_lag_max{application=\"api-service\",client_id=~\"alert-ingestion-.*\"})",
           "legendFormat": "lag"
         }
       ],
@@ -334,7 +337,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (client_id) (kafka_consumer_fetch_manager_records_lag_max{application=\"api-service\",client_id=~\"consumer-alert-ingestion-.*\"})",
+          "expr": "max by (client_id) (kafka_consumer_fetch_manager_records_lag_max{application=\"api-service\",client_id=~\"alert-ingestion-.*\"})",
           "legendFormat": "{{client_id}}"
         }
       ],

@@ -43,6 +43,13 @@ class AlertEventParserTest {
             .hasMessageContaining("empty")
     }
 
+    @Test
+    fun `rejects a JSON null message`() {
+        assertThatThrownBy { alertEventParser.parse("null") }
+            .isInstanceOf(InvalidAlertEventException::class.java)
+            .hasMessageContaining("JSON null")
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["{not json", "[]", """{"schemaVersion": 1}"""])
     fun `rejects a message that is not an alert event`(message: String) {

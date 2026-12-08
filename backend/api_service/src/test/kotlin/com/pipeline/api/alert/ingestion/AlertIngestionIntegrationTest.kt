@@ -85,17 +85,22 @@ class AlertIngestionIntegrationTest {
     }
 
     @Test
-    fun `an event that breaks the contract is dead lettered and not stored`() {
+    fun `an event that breaks the contract is dead lettered after one attempt and not stored`() {
         val eventId = UUID.randomUUID()
         val contractBreakingMessage = alertEventJson(eventId, riskScore = "1.5")
         val deadLetteredBefore = ingestedCount(AlertIngestionMetrics.OUTCOME_DEAD_LETTERED)
+        val failedAttemptsBefore = failedListenerCalls(InvalidAlertEventException::class.java.simpleName)
 
         send(CARD_ID, contractBreakingMessage)
 
         val deadLetter = awaitDeadLetter(contractBreakingMessage)
         assertThat(headerValue(deadLetter, KafkaHeaders.DLT_EXCEPTION_CAUSE_FQCN))
             .isEqualTo(InvalidAlertEventException::class.java.name)
-        assertThat(ingestedCount(AlertIngestionMetrics.OUTCOME_DEAD_LETTERED)).isGreaterThan(deadLetteredBefore)
+        await().atMost(WAIT_LIMIT).untilAsserted {
+            assertThat(ingestedCount(AlertIngestionMetrics.OUTCOME_DEAD_LETTERED)).isGreaterThan(deadLetteredBefore)
+        }
+        assertThat(failedListenerCalls(InvalidAlertEventException::class.java.simpleName))
+            .isEqualTo(failedAttemptsBefore + 1)
         assertThat(rowCount(eventId)).isZero()
     }
 
@@ -121,6 +126,12 @@ class AlertIngestionIntegrationTest {
     private fun ingestedCount(outcome: String): Double =
         meterRegistry.get(AlertIngestionMetrics.INGESTED_COUNTER).tag("outcome", outcome).counter().count()
 
+    private fun failedListenerCalls(exceptionName: String): Long =
+        meterRegistry.find(LISTENER_TIMER)
+            .tags("result", "failure", "exception", exceptionName)
+            .timers()
+            .sumOf { timer -> timer.count() }
+
     private fun rowCount(alertId: UUID): Int =
         jdbcTemplate.queryForObject("SELECT count(*) FROM alerts WHERE id = ?", Int::class.java, alertId)!!
 
@@ -138,6 +149,7 @@ class AlertIngestionIntegrationTest {
 
     companion object {
         private const val CARD_ID = "card-0099"
+        private const val LISTENER_TIMER = "spring.kafka.listener"
         private const val EVENT_TIME = "2026-12-08T09:30:00.123456Z"
         private val WAIT_LIMIT = Duration.ofSeconds(30)
         private val POLL_TIMEOUT = Duration.ofMillis(500)
