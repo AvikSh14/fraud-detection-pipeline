@@ -1,5 +1,6 @@
 package com.pipeline.api.alert.metrics
 
+import com.pipeline.api.KafkaContainerConfiguration
 import com.pipeline.api.TestcontainersConfiguration
 import com.pipeline.api.alert.domain.AlertStatus
 import com.pipeline.api.alert.domain.AlertVersionMismatchException
@@ -16,7 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import kotlin.test.Test
 
 @SpringBootTest
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, KafkaContainerConfiguration::class)
 class AlertStatusChangeMetricsIntegrationTest {
 
     @Autowired

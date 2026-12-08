@@ -1,5 +1,6 @@
 package com.pipeline.api.alert.web
 
+import com.pipeline.api.KafkaContainerConfiguration
 import com.pipeline.api.TestcontainersConfiguration
 import com.pipeline.api.alert.domain.AlertStatus
 import com.pipeline.api.alert.newAlert
@@ -19,7 +20,7 @@ import java.util.UUID
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, KafkaContainerConfiguration::class)
 class AlertStatusChangeIntegrationTest {
 
     @Autowired
