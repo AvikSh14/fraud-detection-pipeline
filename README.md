@@ -16,9 +16,9 @@ tests, versioned database migrations, protected branches, and a proper review
 workflow.
 
 > Status: active development. The local Kafka and PostgreSQL setup, the transaction
-> generator's building blocks, and the API service's alert storage, review workflow,
-> and read endpoints work today. The status change endpoint and observability are in
-> progress. The Flink processor and the dashboard come later.
+> generator's building blocks, and the API service (alert ingestion from Kafka,
+> storage, review workflow, REST API and metrics) work today. The Flink processor and
+> the dashboard come later.
 
 ## Architecture
 
@@ -85,10 +85,11 @@ today.
   * Unit tests using Kafka's `MockProducer`, so they run without a broker.
 * PostgreSQL 16 in Docker Compose next to Kafka, with its data in a named volume.
 * Alert storage in the API service (Spring Boot 4, Kotlin, Hibernate 7):
-  * Schema managed by four Flyway migrations: the `alerts` table, an append only
+  * Schema managed by five Flyway migrations: the `alerts` table, an append only
     `alert_status_history` audit table, a version column for optimistic locking,
-    and a database trigger that rejects any update to history rows, so the audit
-    trail cannot be changed by any client.
+    a database trigger that rejects any update to history rows, so the audit
+    trail cannot be changed by any client, and the card, rule and event time
+    fields that alert events carry.
   * JPA entities and Spring Data repositories. Optimistic locking with `@Version`
     rejects stale writes instead of silently overwriting them.
 * Alert review workflow: an explicit state machine (`NEW` to `IN_REVIEW` to
@@ -115,10 +116,20 @@ today.
   sample messages, and the topic, key and versioning rules. Tests in both the
   API service and the Flink processor module check their code against the same
   schema and samples.
-* 65 automated tests in the API service: repository tests against a real
+* Alert ingestion in the API service: a Spring Kafka listener reads the `alerts`
+  topic and stores each event as a `NEW` alert. The event ID is the alert's
+  primary key and the insert uses `ON CONFLICT DO NOTHING`, so a redelivered
+  message never creates a second row. Offsets are committed per record, only
+  after the database write. Events are checked against the contract with Bean
+  Validation. Malformed or invalid messages go straight to an `alerts.DLT`
+  dead letter topic; other failures are retried with exponential backoff first.
+  A counter reports stored, duplicate and dead lettered events.
+* 83 automated tests in the API service: repository tests against a real
   PostgreSQL through Testcontainers, controller tests with `@WebMvcTest`, service
   tests, a test that keeps the Kotlin status enum and the database constraints
-  in sync, and contract tests for alert events.
+  in sync, contract tests for alert events, and ingestion tests against real
+  Kafka and PostgreSQL containers (a duplicate delivery creates one row, and a
+  poison message lands in the dead letter topic without blocking the next one).
 * Continuous integration with GitHub Actions: each pull request builds and tests
   only the Gradle modules it changed, lints and builds the dashboard, and reports
   one aggregate check that branch protection requires.
@@ -137,9 +148,6 @@ today.
 
 * Prometheus and Grafana dashboards, an alert rule, and a runbook.
 * A Docker image for the API service, run in Docker Compose and built in CI.
-* Alert ingestion in the API service: a Kafka consumer that writes alerts to
-  PostgreSQL without duplicates, retries transient failures, and sends
-  unprocessable messages to a dead-letter topic.
 * A transactional outbox, so confirmed fraud events are published reliably after
   the database commit.
 * Idempotency keys for endpoints that create data, so a retried request never
@@ -159,12 +167,12 @@ today.
 | --- | --- |
 | Languages and runtime | Kotlin, Kotlin Coroutines (in progress), JVM 21 |
 | Streaming and messaging | Apache Kafka in KRaft mode, Apache Flink (planned) |
-| Backend services | Spring Boot 4, Spring Web MVC, Spring Data JPA, Hibernate 7, Spring Boot Actuator |
+| Backend services | Spring Boot 4, Spring Web MVC, Spring Data JPA, Hibernate 7, Spring for Apache Kafka, Bean Validation, Spring Boot Actuator |
 | Storage | PostgreSQL 16, Flyway |
 | Frontend | Next.js, TypeScript, React, Tailwind CSS |
 | Build and tooling | Gradle with the Kotlin DSL and version catalogs, Hoplite, kotlinx.serialization, kotlin-logging |
 | Infrastructure | Docker, Docker Compose |
-| Testing | JUnit 5, kotlin-test, Mockito, MockMvc, Testcontainers, Kafka MockProducer, JSON Schema validation |
+| Testing | JUnit 5, kotlin-test, Mockito, MockMvc, Testcontainers (PostgreSQL and Kafka), Awaitility, Kafka MockProducer, JSON Schema validation |
 | CI and repository | GitHub Actions, CodeQL, Dependabot, secret scanning with push protection |
 | Practices | Pull request workflow with protected branches, optimistic locking, versioned migrations, RFC 9457 error responses |
 
@@ -191,8 +199,8 @@ docker compose up -d
 ```
 
 This starts Kafka and PostgreSQL. Once Kafka is healthy, a one-time
-`kafka-init` container creates the `transactions` and `alerts` topics (3
-partitions, 7 day retention) and exits. Automatic topic creation is turned off,
+`kafka-init` container creates the `transactions`, `alerts` and `alerts.DLT`
+topics (3 partitions, 7 day retention) and exits. Automatic topic creation is turned off,
 so a client with a typo in a topic name gets an error instead of a new topic.
 
 Run the generator and its tests. For now it publishes a small batch of sample
@@ -222,8 +230,20 @@ curl http://localhost:8080/actuator/health
 curl "http://localhost:8080/alerts?status=NEW&page=0&size=20"
 ```
 
+Send a test alert event. Until the Flink job exists, alerts can be published by
+hand. The API service stores it, and sending the same line again is skipped as a
+duplicate.
+
+```bash
+cd infrastructure
+echo 'card-0007|{"schemaVersion":1,"eventId":"6f1c2a8e-4b7d-4e2a-9c3f-1d5e8a7b9c01","transactionReference":"txn-0001","cardId":"card-0007","riskScore":0.92,"ruleId":"HIGH_AMOUNT","eventTime":"2026-11-27T10:15:30.123Z"}' \
+  | docker compose exec -T kafka kafka-console-producer --bootstrap-server localhost:9092 \
+      --topic alerts --property parse.key=true --property key.separator='|'
+curl http://localhost:8080/alerts/6f1c2a8e-4b7d-4e2a-9c3f-1d5e8a7b9c01
+```
+
 Run the API service's tests. Docker must be running, because Testcontainers
-starts a throwaway PostgreSQL for them.
+starts a throwaway PostgreSQL and Kafka for them.
 
 ```bash
 cd backend/api_service
