@@ -59,6 +59,9 @@ class AlertControllerTest {
             status { isOk() }
             header { string(HttpHeaders.ETAG, "\"3\"") }
             jsonPath("$.version") { value(3) }
+            jsonPath("$.cardId") { value(alert.cardId) }
+            jsonPath("$.ruleId") { value(alert.ruleId) }
+            jsonPath("$.eventTime") { value(alert.eventTime.toString()) }
         }
     }
 
