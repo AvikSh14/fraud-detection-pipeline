@@ -11,6 +11,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.jdbc.core.JdbcTemplate
+import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 
@@ -127,6 +128,43 @@ class AlertRepositoryTest {
             .hasMessageContaining("alerts_pkey")
     }
 
+    @Test
+    fun `insertIfAbsent stores a new alert with status NEW and version 0`() {
+        val alertId = UUID.randomUUID()
+
+        val insertedRows = insertIfAbsent(alertId)
+        val storedAlert = alertRepository.findById(alertId).orElseThrow()
+
+        assertThat(insertedRows).isEqualTo(1)
+        assertThat(storedAlert.status).isEqualTo(AlertStatus.NEW)
+        assertThat(storedAlert.version).isEqualTo(0L)
+        assertThat(storedAlert.cardId).isEqualTo("card-0042")
+        assertThat(storedAlert.ruleId).isEqualTo("HIGH_AMOUNT")
+        assertThat(storedAlert.eventTime).isEqualTo(INSERT_EVENT_TIME)
+    }
+
+    @Test
+    fun `insertIfAbsent skips an alert whose id already exists`() {
+        val alertId = UUID.randomUUID()
+        insertIfAbsent(alertId)
+
+        val insertedRows = insertIfAbsent(alertId, transactionReference = "txn-ref-redelivered")
+
+        assertThat(insertedRows).isEqualTo(0)
+        assertThat(alertRepository.findById(alertId).orElseThrow().transactionReference).isEqualTo("txn-ref")
+    }
+
+    private fun insertIfAbsent(alertId: UUID, transactionReference: String = "txn-ref"): Int =
+        alertRepository.insertIfAbsent(
+            id = alertId,
+            transactionReference = transactionReference,
+            riskScore = 0.91,
+            cardId = "card-0042",
+            ruleId = "HIGH_AMOUNT",
+            eventTime = INSERT_EVENT_TIME,
+            receivedAt = INSERT_EVENT_TIME.plusSeconds(2),
+        ).also { testEntityManager.clear() }
+
     // A copy Hibernate no longer tracks, like an alert held between two HTTP requests
     private fun loadDetached(id: UUID): Alert =
         alertRepository.findById(id).orElseThrow().also { testEntityManager.clear() }
@@ -139,5 +177,9 @@ class AlertRepositoryTest {
     private fun saveAndClearCache(alert: Alert) {
         alertRepository.saveAndFlush(alert)
         testEntityManager.clear()
+    }
+
+    companion object {
+        private val INSERT_EVENT_TIME = Instant.parse("2026-12-08T10:15:30.123456Z")
     }
 }
