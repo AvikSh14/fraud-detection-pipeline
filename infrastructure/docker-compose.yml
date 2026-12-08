@@ -54,14 +54,14 @@ services:
     command:
       - |
         set -e
-        for topic in transactions alerts; do
+        for topic in transactions alerts alerts.DLT; do
           kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists \
             --topic "$$topic" --partitions 3 --replication-factor 1
           kafka-configs --bootstrap-server kafka:29092 --alter \
             --entity-type topics --entity-name "$$topic" \
             --add-config retention.ms=604800000
         done
-        kafka-topics --bootstrap-server kafka:29092 --describe --topic transactions,alerts
+        kafka-topics --bootstrap-server kafka:29092 --describe --topic transactions,alerts,alerts.DLT
 
   postgres:
     image: postgres:16               # pinned major version — "latest" can silently jump versions and break the on-disk format
