@@ -1,0 +1,4 @@
+ALTER TABLE alerts
+    ADD COLUMN card_id    VARCHAR(64) NOT NULL,
+    ADD COLUMN rule_id    VARCHAR(64) NOT NULL,
+    ADD COLUMN event_time TIMESTAMPTZ NOT NULL;

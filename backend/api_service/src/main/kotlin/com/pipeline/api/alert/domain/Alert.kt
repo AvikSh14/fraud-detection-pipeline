@@ -22,6 +22,15 @@ class Alert(
     @Column(name = "risk_score", nullable = false)
     val riskScore: Double,
 
+    @Column(name = "card_id", nullable = false)
+    val cardId: String,
+
+    @Column(name = "rule_id", nullable = false)
+    val ruleId: String,
+
+    @Column(name = "event_time", nullable = false)
+    val eventTime: Instant,
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     var status: AlertStatus,
