@@ -1,9 +1,9 @@
 # Alert event contract
 
 The Flink processor will write one alert event to the Kafka `alerts` topic for
-each transaction it flags. The API service will read these events and store them.
-The Kafka writer and reader are not built yet. This folder is the shared
-definition of that message, so both sides can be tested against the same files.
+each transaction it flags. The API service reads these events and stores them.
+The Flink writer is not built yet. This folder is the shared definition of that
+message, so both sides can be tested against the same files.
 
 | File | Purpose |
 | --- | --- |
@@ -45,8 +45,15 @@ All fields are required.
 ### Duplicates
 
 Kafka can deliver the same message more than once, for example when a reader
-crashes before it records its progress. The planned consumer will use `eventId`
-to recognise a message it has already stored and skip it.
+crashes before it records its progress. The API service uses `eventId` as the
+alert's primary key, so a message it has already stored is skipped.
+
+### Invalid messages
+
+The API service sends a message it cannot read (not JSON, a missing field, or a
+value that breaks the rules above) to the `alerts.DLT` topic without retrying it,
+and moves on to the next message. Kafka adds headers that name the original
+topic, partition, offset and the error.
 
 ### Time format
 
