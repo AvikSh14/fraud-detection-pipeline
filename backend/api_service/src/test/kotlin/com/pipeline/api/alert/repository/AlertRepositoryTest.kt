@@ -72,8 +72,8 @@ class AlertRepositoryTest {
         assertThatThrownBy {
             jdbcTemplate.update(
                 """
-                INSERT INTO alerts (id, transaction_reference, risk_score, status)
-                VALUES (?, 'txn-ref', 0.5, 'ESCALATED')
+                INSERT INTO alerts (id, transaction_reference, risk_score, card_id, rule_id, event_time, status)
+                VALUES (?, 'txn-ref', 0.5, 'card-0042', 'HIGH_AMOUNT', now(), 'ESCALATED')
                 """.trimIndent(),
                 UUID.randomUUID()
             )

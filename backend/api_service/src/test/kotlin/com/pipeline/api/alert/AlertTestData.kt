@@ -16,6 +16,9 @@ fun newAlert(status: AlertStatus = AlertStatus.NEW, id: UUID = UUID.randomUUID()
         id = id,
         transactionReference = "txn-ref",
         riskScore = 0.56,
+        cardId = "card-0042",
+        ruleId = "HIGH_AMOUNT",
+        eventTime = now.minusSeconds(5),
         status = status,
         createdAt = now,
         updatedAt = now
