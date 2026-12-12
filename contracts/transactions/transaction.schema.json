@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Transaction",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "transactionId",
+    "cardId",
+    "merchant",
+    "merchantCountry",
+    "amountCents",
+    "currency",
+    "timestamp"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "transactionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "cardId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "merchant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "merchantCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "amountCents": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

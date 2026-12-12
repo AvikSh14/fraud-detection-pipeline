@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "transactionId": "3b9e7f42-8c1d-4a6e-b2f5-9d0c7e1a4b38",
+  "cardId": "card-0007",
+  "merchant": "Coffee Shop",
+  "merchantCountry": "DE",
+  "amountCents": 4250,
+  "currency": "EUR",
+  "timestamp": 1795774530123,
+  "merchantCategoryCode": "5814"
+}

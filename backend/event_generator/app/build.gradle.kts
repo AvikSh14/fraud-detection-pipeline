@@ -32,6 +32,7 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.json.schema.validator)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -47,7 +48,11 @@ application {
     mainClass = "com.pipeline.generator.AppKt"
 }
 
+val transactionContractsDirectory = layout.projectDirectory.dir("../../../contracts/transactions")
+
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+    inputs.dir(transactionContractsDirectory).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("transactionContractsDirectory", transactionContractsDirectory.asFile.absolutePath)
 }

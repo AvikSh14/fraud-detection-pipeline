@@ -19,10 +19,13 @@ object TransactionGenerator {
 
     fun random(now: Long = System.currentTimeMillis()): Transaction =
         Transaction(
+            schemaVersion = Transaction.SCHEMA_VERSION,
             transactionId = UUID.randomUUID().toString(),
             cardId = cardIds.random(),
             merchant = merchants.random(),
+            merchantCountry = "DE",
             amountCents = Random.nextLong(from = 100, until = 20_000),
+            currency = "EUR",
             timestamp = now,
         )
 }
