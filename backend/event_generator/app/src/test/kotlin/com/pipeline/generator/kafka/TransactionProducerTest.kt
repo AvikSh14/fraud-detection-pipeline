@@ -1,6 +1,6 @@
 package com.pipeline.generator.kafka
 
-import com.pipeline.generator.model.Transaction
+import com.pipeline.generator.model.TransactionTestData
 import kotlinx.serialization.json.Json
 import org.apache.kafka.clients.producer.MockProducer
 import org.apache.kafka.clients.producer.Producer
@@ -11,13 +11,7 @@ import kotlin.test.assertTrue
 
 class TransactionProducerTest {
     private val topic = "transactions"
-    private fun transaction(cardId: String = "card-007") = Transaction(
-        transactionId = "txn-1",
-        cardId = cardId,
-        merchant = "Coffee shop",
-        amountCents = 500,
-        timestamp = 0L
-    )
+    private fun transaction(cardId: String = "card-007") = TransactionTestData.newTransaction(cardId = cardId)
 
     private fun mockProducer(autoComplete: Boolean = true) = MockProducer(
         autoComplete,

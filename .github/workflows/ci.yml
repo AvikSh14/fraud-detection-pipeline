@@ -27,7 +27,7 @@ jobs:
         with:
           filters: |
             api_service: ['backend/api_service/**', 'contracts/alerts/**', '.github/workflows/ci.yml']
-            event_generator: ['backend/event_generator/**', '.github/workflows/ci.yml']
+            event_generator: ['backend/event_generator/**', 'contracts/transactions/**', '.github/workflows/ci.yml']
             flink_processor: ['backend/flink_processor/**', 'contracts/alerts/**', '.github/workflows/ci.yml']
       - uses: dorny/paths-filter@v4
         id: dashboard
